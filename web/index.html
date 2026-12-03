@@ -1,1 +1,236 @@
-<!-- init -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusFlow — Kanban, Pomodoro &amp; Habit Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="card topbar">
+        <div class="brand">
+          <div class="brand-mark">F</div>
+          <div>
+            <div class="brand-name">FocusFlow</div>
+            <span class="sync-badge" id="sync-badge">Connecting...</span>
+          </div>
+        </div>
+
+        <div class="summary-pills">
+          <div class="summary-pill">
+            <span class="lbl">Focus Today</span>
+            <span class="val" id="stat-focus-min">0m</span>
+          </div>
+          <div class="summary-pill">
+            <span class="lbl">Done Tasks</span>
+            <span class="val" id="stat-done-tasks">0</span>
+          </div>
+          <div class="summary-pill">
+            <span class="lbl">Best Streak</span>
+            <span class="val" id="stat-best-streak">0d</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn" id="btn-export-json" type="button">Export JSON</button>
+          <button class="btn" id="btn-import-json" type="button">Import JSON</button>
+          <button class="btn btn-primary" id="btn-export-csv" type="button">Download CSV</button>
+          <input id="file-import" type="file" accept="application/json,.json" hidden />
+        </div>
+      </header>
+
+      <main class="workspace-grid">
+        <section class="card pomodoro-card">
+          <div class="section-head">
+            <h2 class="section-title">Pomodoro Focus Studio</h2>
+            <span class="field-label" id="session-today-count">0 sessions</span>
+          </div>
+
+          <div class="mode-tabs" id="pomodoro-modes">
+            <button class="mode-tab active" data-mode="focus" type="button">Focus</button>
+            <button class="mode-tab" data-mode="short" type="button">Short</button>
+            <button class="mode-tab" data-mode="long" type="button">Long</button>
+          </div>
+
+          <div class="timer-ring-wrap">
+            <svg class="timer-svg" viewBox="0 0 200 200">
+              <circle class="ring-bg" cx="100" cy="100" r="88" />
+              <circle class="ring-progress" id="ring-progress" cx="100" cy="100" r="88" />
+            </svg>
+            <div class="timer-center">
+              <div class="timer-readout" id="timer-readout">25:00</div>
+              <div class="timer-sub" id="timer-mode-label">Focus Session</div>
+            </div>
+          </div>
+
+          <div class="timer-controls">
+            <button class="btn btn-primary" id="btn-timer-start" type="button">Start</button>
+            <button class="btn" id="btn-timer-reset" type="button">Reset</button>
+            <button class="btn" id="btn-timer-skip" type="button">Complete</button>
+          </div>
+
+          <div class="linked-task-box">
+            <label class="field-label" for="select-focus-task">Active Task</label>
+            <select id="select-focus-task">
+              <option value="">Free Focus (No task linked)</option>
+            </select>
+          </div>
+
+          <div class="durations-grid">
+            <label class="dur-cell">
+              <span>Focus (m)</span>
+              <input id="num-focus-min" type="number" min="1" max="120" value="25" />
+            </label>
+            <label class="dur-cell">
+              <span>Short (m)</span>
+              <input id="num-short-min" type="number" min="1" max="60" value="5" />
+            </label>
+            <label class="dur-cell">
+              <span>Long (m)</span>
+              <input id="num-long-min" type="number" min="1" max="90" value="15" />
+            </label>
+          </div>
+
+          <div class="audio-row">
+            <label class="chk-label">
+              <input id="chk-sound" type="checkbox" checked />
+              <span>Completion Chime</span>
+            </label>
+            <label class="chk-label">
+              <input id="chk-ambient" type="checkbox" />
+              <span>Brown Noise</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card kanban-card">
+          <div class="section-head">
+            <h2 class="section-title">Kanban Task Board</h2>
+            <button class="btn btn-sm" id="btn-clear-done" type="button">Clear Done</button>
+          </div>
+
+          <form class="task-form" id="task-form">
+            <input
+              id="input-task-title"
+              type="text"
+              dir="auto"
+              placeholder="Add a task (Press N)... کار جدید بنویسید"
+              required
+            />
+            <select id="select-task-prio" aria-label="Priority">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <input id="input-task-tag" type="text" dir="auto" placeholder="Tag (Work)" />
+            <input
+              id="input-task-est"
+              type="number"
+              min="1"
+              max="12"
+              value="1"
+              title="Estimated Pomodoros"
+            />
+            <button class="btn btn-primary" type="submit">Add Task</button>
+          </form>
+
+          <div class="filter-bar">
+            <div class="filter-left">
+              <input
+                id="input-search"
+                type="text"
+                dir="auto"
+                placeholder="Search tasks or tags..."
+              />
+              <div class="filter-pills" id="prio-filters">
+                <button class="filter-pill active" data-prio="all" type="button">All</button>
+                <button class="filter-pill" data-prio="high" type="button">High</button>
+                <button class="filter-pill" data-prio="medium" type="button">Medium</button>
+                <button class="filter-pill" data-prio="low" type="button">Low</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kanban-columns" id="kanban-board">
+            <div class="kanban-col" data-status="todo">
+              <div class="col-header">
+                <span>To Do</span>
+                <span class="col-count" id="count-todo">0</span>
+              </div>
+              <div class="col-list" id="col-todo"></div>
+            </div>
+
+            <div class="kanban-col" data-status="in_progress">
+              <div class="col-header">
+                <span>In Progress</span>
+                <span class="col-count" id="count-in_progress">0</span>
+              </div>
+              <div class="col-list" id="col-in_progress"></div>
+            </div>
+
+            <div class="kanban-col" data-status="done">
+              <div class="col-header">
+                <span>Done</span>
+                <span class="col-count" id="count-done">0</span>
+              </div>
+              <div class="col-list" id="col-done"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <section class="card habits-section">
+        <div>
+          <div class="section-head">
+            <h2 class="section-title">Daily Habit Tracker (Last 7 Days)</h2>
+          </div>
+          <form class="habit-form" id="habit-form">
+            <input
+              id="input-habit-name"
+              type="text"
+              dir="auto"
+              placeholder="New daily habit (e.g., Study 30m / ورزش روزانه)"
+              required
+            />
+            <select id="select-habit-color" aria-label="Habit color">
+              <option value="#6366f1">Indigo</option>
+              <option value="#10b981">Emerald</option>
+              <option value="#f59e0b">Amber</option>
+              <option value="#ec4899">Rose</option>
+              <option value="#38bdf8">Sky</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Add Habit</button>
+          </form>
+          <div class="habit-list" id="habit-list"></div>
+        </div>
+
+        <div class="heatmap-panel">
+          <div class="section-head">
+            <h2 class="section-title">12-Week Consistency Heatmap</h2>
+            <span class="field-label" id="heatmap-total">0 actions</span>
+          </div>
+          <div class="heatmap-grid" id="heatmap-grid"></div>
+          <div class="heat-legend">
+            <span>Habits + Completed Focus Sessions</span>
+            <div class="legend-swatches">
+              <span>Less</span>
+              <span class="heat-cell"></span>
+              <span class="heat-cell lvl-1"></span>
+              <span class="heat-cell lvl-2"></span>
+              <span class="heat-cell lvl-3"></span>
+              <span class="heat-cell lvl-4"></span>
+              <span>More</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="logic.js"></script>
+    <script src="audio.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
